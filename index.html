@@ -55,6 +55,18 @@ section{display:none} section.on{display:block}
 .cz .tl .it:first-child{border-top:0} .cz .tl .tm{font-family:var(--mono);color:var(--faint);font-size:11.5px}
 .cz .tl .sub{color:var(--faint);font-size:11.5px}
 .cz .lg{font-size:11.5px;color:var(--faint);margin-top:6px}
+
+.cz .side{display:flex;flex-direction:column;gap:12px}
+.cz .box{background:#151515;border:1px solid #242424;border-radius:8px;padding:10px 12px}
+.cz .box h5{margin:0 0 8px;font-size:12px;font-weight:500;color:var(--dim);display:flex;justify-content:space-between}
+.cz .box h5 span{font-family:var(--mono);font-size:11px;color:var(--faint);font-weight:400}
+.cz .ob{display:grid;grid-template-columns:1fr 1fr;gap:10px;font-family:var(--mono);font-size:12px}
+.cz .ob .r{display:flex;justify-content:space-between;padding:2px 6px;border-radius:4px}
+.cz .ob .r.w{outline:1px solid #3fa7c4;background:#3fa7c412}
+.cz .bar2{height:8px;border-radius:4px;overflow:hidden;display:flex;margin:6px 0 2px} .cz .bar2 i{display:block;height:100%}
+.cz table.en{width:100%;border-collapse:collapse;font-size:12px;font-family:var(--mono)}
+.cz table.en td,.cz table.en th{padding:3px 4px;text-align:right;border-bottom:1px solid #222} .cz table.en th{color:var(--faint);font-weight:400;font-family:inherit}
+.cz table.en td:first-child,.cz table.en th:first-child{text-align:left}
 /* ───── 현황판 ───── */
 .db{--c1:#22c3a6;--c2:#e0a23a;--c3:#e5534b}
 .db .strip{height:78px;margin-bottom:12px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#111}
@@ -1616,7 +1628,10 @@ async function czDetail(r){
   const el=document.getElementById("czb_"+r.base); if(!el) return;
   const tf=CZ.tf||"1h", shown=tf==="1h"?168:120;
   el.innerHTML=`<div><div class="seg" id="czTf" style="margin-bottom:6px"><span class="lb">봉</span><button data-v="1h" class="${tf==="1h"?"on":""}">1시간</button><button data-v="4h" class="${tf==="4h"?"on":""}">4시간</button></div> <div class="seg" id="czDraw" style="margin-bottom:6px;margin-left:6px"><span class="lb">갠각</span><button data-d="draw" class="${CZ.drawing?"on":""}">✎ 그리기</button><button data-d="clear">지우기</button><button data-d="auto" class="${CZ.gann?"on":""}">자동(참고)</button></div><div class="cv" id="czCv"></div><div class="lg">${tf==="1h"?"1시간봉 7일":"4시간봉 20일"} · ▼ 거래소 입금 · ▲ 거래소 출금 · ● 이벤트 카드 · ■ TOP 지갑 매수 · 시각 KST</div><div class="lg" id="czHint" style="color:#e0b45a"></div><div class="lg" id="czDrawInfo"></div><div class="lg" id="czGann"></div><div class="facts" id="czFacts"></div></div>
-    <div class="tl">${r.items.map(i=>`<div class="it"><span class="tm">${i.fixed?"예정·현재":i.live?"지금":czT(i.t)}</span><div>${i.txt}${i.sub?`<div class="sub">${i.sub}</div>`:""}</div></div>`).join("")}</div>`;
+    <div class="side"><div class="box"><h5>최근 소식 <span>${r.items.length}건</span></h5><div class="tl">${r.items.map(i=>`<div class="it"><span class="tm">${i.fixed?"예정·현재":i.live?"지금":czT(i.t)}</span><div>${i.txt}${i.sub?`<div class="sub">${i.sub}</div>`:""}</div></div>`).join("")}</div></div>
+    <div class="box" id="czStruct"><h5>구조 <span>불러오는 중…</span></h5></div>
+    <div class="box" id="czBook"><h5>바이낸스 선물 호가 <span>불러오는 중…</span></h5></div>
+    <div class="box" id="czEnt"><h5>거래소·지갑별 큰 이체 <span>BSC 감시기</span></h5></div></div>`;
   if(CZ.ch){ try{CZ.ch.remove();}catch(e){} CZ.ch=null; }
   let sym=null, k=null;
   for(const s of [r.base+"USDT","1000"+r.base+"USDT","1000000"+r.base+"USDT"]){ try{ const j=await bj(`/fapi/v1/klines?symbol=${s}&interval=${tf}&limit=500`); if(j&&j.length){ sym=s; k=j; break; } }catch(e){} }
@@ -1663,6 +1678,68 @@ async function czDetail(r){
     ["OI",oi?fU(oi.v):"—"],["OI 24시간",oi?fP(oi.c,1):"—"],["펀딩",fund!=null?fund.toFixed(3)+"%":"—"],
     ["계정 롱숏비",ls?ls.toFixed(2):"—"],["TB(1h)",q?(tb/q).toFixed(2):"—"],["24h 거래대금",tkr?fU(tkr.qv):"—"]]
     .map(([l,v])=>`<div><div class="l">${l}</div><div class="v">${v}</div></div>`).join("");
+  czStruct(r, sym, oi, ls, fund, BA);
+  czBook(sym, BA.at(-1)[4]);
+  czEnt(r);
+}
+/* 구조: 시총·유통·FDV(코인게코) + OI/시총 · 24h 범위 */
+async function czStruct(r, sym, oi, ls, fund, BA){
+  const el=$("#czStruct"); if(!el) return;
+  let m=null;
+  try{ const j=await (await fetch(`https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&symbols=${r.base.toLowerCase()}`)).json();
+       if(Array.isArray(j)&&j.length) m=j.sort((a,b)=>(b.market_cap||0)-(a.market_cap||0))[0]; }catch(e){}
+  const k24=BA.slice(-24), h24=Math.max(...k24.map(b=>b[2])), l24=Math.min(...k24.map(b=>b[3]));
+  const mc=m&&m.market_cap, circ=m&&m.circulating_supply, tot=m&&(m.max_supply||m.total_supply);
+  const oimc = oi&&mc? oi.v/mc : null;
+  const rows=[["시가총액",mc?fU(mc):"—"],["FDV",m&&m.fully_diluted_valuation?fU(m.fully_diluted_valuation):"—"],
+    ["유통 비율",circ&&tot?(circ/tot*100).toFixed(1)+"%":"—"],["OI ÷ 시총",oimc!=null?oimc.toFixed(2):"—"],
+    ["24h 범위",`${fmtPx(l24)} → ${fmtPx(h24)} (${fP((h24/l24-1)*100,0)})`],["계정 롱숏비",ls?ls.toFixed(2):"—"]];
+  const tags=[];
+  if(circ&&tot&&circ/tot<0.3) tags.push("유통 30% 미만");
+  if(oimc!=null&&oimc>=1) tags.push("OI가 시총 이상 (YK2 참고: 17건 소표본)");
+  if(ls!=null&&ls<0.8) tags.push("숏 계정이 더 많음");
+  if(fund!=null&&fund<=-0.1) tags.push("펀딩 −0.1% 이하");
+  el.innerHTML=`<h5>구조 <span>${m?"시총·유통: 코인게코 "+esc(m.id):"코인게코에서 못 찾음"}</span></h5>
+    <div class="facts" style="margin-top:0">${rows.map(([l,v])=>`<div><div class="l">${l}</div><div class="v" style="font-size:13px">${v}</div></div>`).join("")}</div>
+    ${tags.length?`<div class="chips" style="margin-top:8px">${tags.map(t=>`<span class="chip mk">${esc(t)}</span>`).join("")}</div>`:""}
+    <div class="lg">사실만 표시 — '숏 스퀴즈가 온다' 같은 예측은 하지 않는다. 같은 심볼이 여러 개면 시총 가장 큰 것.</div>`;
+}
+/* 호가: ±5% 안 매수·매도 합계와 큰 벽(그쪽 호가 중앙값 5배 이상) */
+async function czBook(sym, px){
+  const el=$("#czBook"); if(!el) return;
+  let d=null; try{ d=await bj(`/fapi/v1/depth?symbol=${sym}&limit=500`); }catch(e){}
+  if(!d||!d.bids){ el.innerHTML=`<h5>바이낸스 선물 호가 <span>못 불러옴</span></h5>`; return; }
+  const B=d.bids.map(x=>[+x[0],+x[0]*+x[1]]), A=d.asks.map(x=>[+x[0],+x[0]*+x[1]]);
+  const sum=(L,f)=>L.filter(x=>f(x[0])).reduce((a,x)=>a+x[1],0);
+  const b2=sum(B,p=>p>=px*0.98), a2=sum(A,p=>p<=px*1.02), b5=sum(B,p=>p>=px*0.95), a5=sum(A,p=>p<=px*1.05);
+  const med=L=>{ const v=L.map(x=>x[1]).sort((a,b)=>a-b); return v[Math.floor(v.length/2)]||0; };
+  const walls=(L,m)=>L.filter(x=>x[1]>=m*5&&Math.abs(x[0]/px-1)<=0.05).sort((a,b)=>b[1]-a[1]).slice(0,4).sort((a,b)=>Math.abs(a[0]-px)-Math.abs(b[0]-px));
+  const wb=walls(B,med(B)), wa=walls(A,med(A));
+  const side=(L,col)=>L.length?L.map(x=>`<div class="r w" style="outline-color:${col}"><span>${fmtPx(x[0])} <span class="mean">${fP((x[0]/px-1)*100,1)}</span></span><b>${usd(x[1])}</b></div>`).join(""):`<div class="mean">뚜렷한 벽 없음</div>`;
+  const pb=b5/(b5+a5||1)*100;
+  el.innerHTML=`<h5>바이낸스 선물 호가 <span>${new Date().toLocaleTimeString("ko-KR",{timeZone:"Asia/Seoul",hour12:false})} 한 장면</span></h5>
+    <div style="font-family:var(--mono);font-size:12px">±2% 매수 ${usd(b2)} · 매도 ${usd(a2)} &nbsp;|&nbsp; ±5% 매수 ${usd(b5)} · 매도 ${usd(a5)}</div>
+    <div class="bar2"><i style="width:${pb}%;background:#2fbf71"></i><i style="width:${100-pb}%;background:#e5534b"></i></div>
+    <div class="mean" style="font-size:11.5px;margin-bottom:8px">±5% 안 매수 ${pb.toFixed(0)}% · 매도 ${(100-pb).toFixed(0)}%</div>
+    <div class="ob"><div><div class="mean" style="margin-bottom:4px">매도 벽(위)</div>${side(wa,"#e5534b")}</div><div><div class="mean" style="margin-bottom:4px">매수 벽(아래)</div>${side(wb,"#2fbf71")}</div></div>
+    <div class="lg">벽 = 그쪽 호가 한 칸 금액 중앙값의 5배 이상, 현재가 ±5% 안. 호가는 깔았다 뺄 수 있음(정보 표시만, FC1 Q4 판정 전).</div>`;
+}
+/* 거래소·지갑별: BSC 감시기 큰 이체($5만+, 최근 기간)를 상대별로 묶음 */
+function czEnt(r){
+  const el=$("#czEnt"); if(!el) return;
+  const since=Date.now()/1000-7*86400, M={};
+  ((OC.bsc&&OC.bsc.events)||[]).forEach(e=>{ if(czBase(e.base)!==r.base) return; const t=Date.parse(e.t)/1000; if(t<since) return;
+    const fe=CZ_EXR.test(e.from_label||""), te=CZ_EXR.test(e.to_label||"");
+    const name=s=>String(s||"").split(/[ :(]/)[0]||"?";
+    if(te&&!fe){ const k=name(e.to_label); (M[k]=M[k]||{dep:0,wd:0,n:0}).dep+=e.usd; M[k].n++; }
+    else if(fe&&!te){ const k=name(e.from_label); (M[k]=M[k]||{dep:0,wd:0,n:0}).wd+=e.usd; M[k].n++; }
+    else { const k=(e.from_label||e.to_label)?name(e.from_label||e.to_label):"지갑↔지갑"; (M[k]=M[k]||{dep:0,wd:0,n:0,other:0}).other=(M[k].other||0)+e.usd; M[k].n++; } });
+  const L=Object.entries(M).sort((a,b)=>(b[1].dep+b[1].wd+(b[1].other||0))-(a[1].dep+a[1].wd+(a[1].other||0))).slice(0,8);
+  el.innerHTML=`<h5>거래소·지갑별 큰 이체 <span>BSC 감시기 · 7일 · $5만+</span></h5>`+(L.length?
+    `<table class="en"><tr><th>상대</th><th>입금(→)</th><th>출금(←)</th><th>순</th><th>건</th></tr>`+L.map(([k,v])=>{ const net=v.wd-v.dep;
+      return `<tr><td>${esc(k)}</td><td style="color:#ef7a6e">${v.dep?usd(v.dep):"—"}</td><td style="color:#5cc3dc">${v.wd?usd(v.wd):"—"}</td><td class="${net>0?"pos":net<0?"neg":""}">${v.dep||v.wd?(net>0?"+":"")+usd(net):(v.other?usd(v.other)+" 이동":"—")}</td><td class="mean">${v.n}</td></tr>`; }).join("")+`</table>
+    <div class="lg">순 = 출금 − 입금 (거래소 밖으로 나간 쪽이 +). BSC 체인·감시 종목만, 거래소끼리 이동 제외. 사이트에 올라온 최근 큰 이체 200건 안에서만 셈.</div>`
+    :`<div class="mean">최근 7일 이 종목 큰 이체 없음(또는 BSC 감시 종목 아님)</div>`);
 }
 $("#czList").addEventListener("click",e=>{
   const b=e.target.closest("#czTf button"); if(b){ CZ.tf=b.dataset.v; czRender(); return; }
