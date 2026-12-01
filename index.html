@@ -488,12 +488,12 @@ async function sbFiles(names){
 }
 async function load(){
   if (window.__DATA__ && !window.__SB_FAKE__) return window.__DATA__;
-  const names = ["latest.json","signals.json","scoreboard.json","breadth.json","charts.json","onchain.json","ranks.json","live.json","bsc.json","events.json","unlocks.json","wallets.json","wallet_new.json"];
+  const names = ["latest.json","signals.json","scoreboard.json","breadth.json","charts.json","onchain.json","ranks.json","live.json","bsc.json","events.json","unlocks.json","wallets.json","wallet_new.json","exholdings.json"];
   // 관리자: 매매 내역이 든 원본은 adm/… (데이터베이스 규칙이 관리자만 읽게 막음). 없으면 같은 이름 파일로
   const m = await sbFiles(IS_ADMIN ? names.concat(ADM_FILES.map(n=>"adm/"+n)) : names);
   if (IS_ADMIN) ADM_FILES.forEach(n => { if (m["adm/"+n] != null) m[n] = m["adm/"+n]; });
   return {latest:m["latest.json"], signals:m["signals.json"]||[], score:m["scoreboard.json"], breadth:m["breadth.json"],
-          charts:m["charts.json"], onchain:m["onchain.json"], ranks:m["ranks.json"], live:m["live.json"], bsc:m["bsc.json"], events:m["events.json"], unlocks:m["unlocks.json"], wallets:m["wallets.json"], wallet_new:m["wallet_new.json"]};
+          charts:m["charts.json"], onchain:m["onchain.json"], ranks:m["ranks.json"], live:m["live.json"], bsc:m["bsc.json"], events:m["events.json"], unlocks:m["unlocks.json"], wallets:m["wallets.json"], wallet_new:m["wallet_new.json"], exholdings:m["exholdings.json"]};
 }
 function gate(view, msg){
   const G = $("#gbox"); $("#gate").hidden = false;
@@ -1631,6 +1631,7 @@ async function czDetail(r){
     <div class="side"><div class="box"><h5>최근 소식 <span>${r.items.length}건</span></h5><div class="tl">${r.items.map(i=>`<div class="it"><span class="tm">${i.fixed?"예정·현재":i.live?"지금":czT(i.t)}</span><div>${i.txt}${i.sub?`<div class="sub">${i.sub}</div>`:""}</div></div>`).join("")}</div></div>
     <div class="box" id="czStruct"><h5>구조 <span>불러오는 중…</span></h5></div>
     <div class="box" id="czBook"><h5>바이낸스 선물 호가 <span>불러오는 중…</span></h5></div>
+    <div class="box" id="czHold"></div>
     <div class="box" id="czEnt"><h5>거래소·지갑별 큰 이체 <span>BSC 감시기</span></h5></div></div>`;
   if(CZ.ch){ try{CZ.ch.remove();}catch(e){} CZ.ch=null; }
   let sym=null, k=null;
@@ -1681,6 +1682,19 @@ async function czDetail(r){
   czStruct(r, sym, oi, ls, fund, BA);
   czBook(sym, BA.at(-1)[4]);
   czEnt(r);
+  czHold(r);
+}
+/* 거래소별 보유량 (BSC, 발행기 매시 잔고 조회) */
+function czHold(r){
+  const el=$("#czHold"); if(!el) return;
+  const J=window.EXH, it=J&&J.items&&J.items[r.base];
+  if(!it){ el.innerHTML=`<h5>거래소별 보유량 <span>BSC</span></h5><div class="mean">${J?"이 종목은 BSC 감시 종목이 아니거나 거래소 지갑을 아직 못 찾음":"아직 기록 없음 — PC 발행기 적용 뒤부터"}</div>`; return; }
+  const f=v=>v==null?"—":nfmt(v), d=v=>v==null?`<span class="mean">—</span>`:`<span class="${v>0?"neg":v<0?"pos":""}">${v>0?"+":""}${nfmt(v)}</span>`;
+  el.innerHTML=`<h5>거래소별 보유량 <span>BSC · 갱신 ${czT(Date.parse(J.generated_at)/1000)}</span></h5>
+    <table class="en"><tr><th>거래소</th><th>보유(개)</th><th>$</th><th>24시간</th><th>7일</th></tr>`+
+    it.entities.map(e=>`<tr><td>${esc(e.name)} <span class="mean">${e.n_addr}곳</span></td><td>${f(e.qty)}</td><td>${e.usd!=null?usd(e.usd):"—"}</td><td>${d(e.d1)}</td><td>${d(e.d7)}</td></tr>`).join("")+
+    `<tr><td><b>합계</b></td><td><b>${f(it.total_qty)}</b></td><td><b>${it.total_usd!=null?usd(it.total_usd):"—"}</b></td><td>${d(it.d1)}</td><td>${d(it.d7)}</td></tr></table>
+    <div class="lg">거래소 보유가 늘면(빨강) 거래소로 들어온 물량이 많다는 뜻, 줄면(초록) 빠져나간 것. ${esc(J.note||"")} 24시간·7일 변화는 기록이 쌓인 뒤부터(${esc(J.since||"")}).</div>`;
 }
 /* 구조: 시총·유통·FDV(코인게코) + OI/시총 · 24h 범위 */
 async function czStruct(r, sym, oi, ls, fund, BA){
@@ -1784,7 +1798,7 @@ async function boot(){
   const D = await load();
   if (window.__DATA__ && window.__DATA__.demo) $("#demo").style.display="block";
   $("#stamp").innerHTML = D.latest ? `마지막 갱신 ${kst(D.latest.generated_at)} KST<br>다음 갱신 매시 5분` : "데이터를 불러오지 못했습니다";
-  BR = D.breadth; CH.snap = D.charts; OC.data = D.onchain; OC.bsc = D.bsc; window.__LIVE__ = D.live||{}; RK.data = D.ranks; renderRank(); EV.data = D.events; window.UN = D.unlocks; window.WL = D.wallets; window.WN_DATA = D.wallet_new;
+  BR = D.breadth; CH.snap = D.charts; OC.data = D.onchain; OC.bsc = D.bsc; window.__LIVE__ = D.live||{}; RK.data = D.ranks; renderRank(); EV.data = D.events; window.UN = D.unlocks; window.WL = D.wallets; window.WN_DATA = D.wallet_new; window.EXH = D.exholdings;
   { const cs=(D.events&&D.events.cards)||[], d=cs.filter(c=>Date.now()/1000-c.card_t<86400);
     const by={}; d.forEach(c=>by[c.kind]=(by[c.kind]||0)+1);
     $("#evNow").innerHTML = d.length? `<div class="card" style="padding:10px 16px;cursor:pointer" onclick="showTab('events')">이벤트 최근 24시간 <b>${d.length}건</b> <span class="mean">— ${Object.entries(by).map(([k,n])=>esc(k)+" "+n).join(" · ")}</span> <span style="color:var(--blue);float:right">보기 →</span></div>` : ""; }
