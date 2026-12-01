@@ -26,6 +26,35 @@ nav{display:flex;gap:4px;margin:16px 0 18px;flex-wrap:wrap}
 nav button{background:none;border:1px solid var(--line);color:var(--dim);padding:7px 14px;border-radius:999px;font:inherit;font-size:14px;cursor:pointer}
 nav button.on{background:var(--text);color:#111;border-color:var(--text);font-weight:500}
 section{display:none} section.on{display:block}
+
+/* ───── 종목 탭 ───── */
+.cz .tool{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.cz .tool .seg button{font-size:12.5px}
+.cz .tool input{background:#111;border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:6px 10px;font-size:13px;width:150px}
+.cz .row{background:var(--panel);border:1px solid var(--line);border-radius:10px;margin-bottom:8px;overflow:hidden}
+.cz .hd{display:grid;grid-template-columns:120px 150px 1fr 110px;gap:12px;align-items:center;padding:11px 14px;cursor:pointer}
+.cz .hd:hover{background:#1c1c1c}
+.cz .sym{font-family:var(--mono);font-weight:700;font-size:15px}
+.cz .sym small{display:block;font-weight:400;font-size:11px;color:var(--faint)}
+.cz .px{font-family:var(--mono);font-size:12.5px;line-height:1.5}
+.cz .chips{display:flex;flex-wrap:wrap;gap:5px}
+.cz .chip{font-size:11.5px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--dim);white-space:nowrap}
+.cz .chip.ev{border-color:#6b5a2e;color:#e0b45a} .cz .chip.dep{border-color:#7a2f2b;color:#ef7a6e} .cz .chip.wd{border-color:#1f5f6e;color:#5cc3dc}
+.cz .chip.wl{border-color:#3a4a8a;color:#8ea2ff} .cz .chip.ul{border-color:#5a3a6a;color:#c99be0} .cz .chip.mk{border-color:#3a3a3a;color:#bdb9b0}
+.cz .chip.adm{border-color:#2f6b45;color:#5fd08a;background:#13251a}
+.cz .last{font-family:var(--mono);font-size:11.5px;color:var(--faint);text-align:right}
+.cz .bd{display:none;border-top:1px solid var(--line);padding:14px}
+.cz .row.open .bd{display:grid;grid-template-columns:1.35fr 1fr;gap:14px}
+@media(max-width:900px){.cz .hd{grid-template-columns:90px 1fr;}.cz .hd .px,.cz .hd .last{display:none}.cz .row.open .bd{grid-template-columns:1fr}}
+.cz .cv{height:300px;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#111}
+.cz .facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.cz .facts>div{background:#151515;border:1px solid #242424;border-radius:8px;padding:7px 9px}
+.cz .facts .l{font-size:11px;color:var(--faint)} .cz .facts .v{font-family:var(--mono);font-size:14px;font-weight:600}
+.cz .tl{font-size:12.5px;max-height:420px;overflow:auto}
+.cz .tl .it{display:grid;grid-template-columns:78px 1fr;gap:8px;padding:6px 0;border-top:1px solid #242424}
+.cz .tl .it:first-child{border-top:0} .cz .tl .tm{font-family:var(--mono);color:var(--faint);font-size:11.5px}
+.cz .tl .sub{color:var(--faint);font-size:11.5px}
+.cz .lg{font-size:11.5px;color:var(--faint);margin-top:6px}
 /* ───── 현황판 ───── */
 .db{--c1:#22c3a6;--c2:#e0a23a;--c3:#e5534b}
 .db .strip{height:78px;margin-bottom:12px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#111}
@@ -251,6 +280,7 @@ svg text{font-family:'Noto Sans KR',sans-serif}
 <div class="demo" id="demo" style="display:none">샘플 데이터로 그린 미리보기입니다. 종목·신호·비율 모두 가짜 값이며 실제 시장과 무관합니다.</div>
 <nav id="nav">
   <button data-t="dash" class="on">현황판</button>
+  <button data-t="coins">종목</button>
   <button data-t="now" class="adm" hidden>지금</button>
   <button data-t="events">이벤트</button>
   <button data-t="info">종합 차트</button>
@@ -278,6 +308,17 @@ svg text{font-family:'Noto Sans KR',sans-serif}
     <div class="pn"><h4>최근 소식 <span class="t">온체인·이벤트·지갑·언락</span></h4><div class="feed" id="dbFeed"></div></div>
   </div>
   <p class="note">정보 표시용 — 진입 판단 아님. 체결 우위 = 시장가 매수 체결액 ÷ 전체 체결액(바이낸스 선물, 최근 1시간 15분봉 4개 합). 0.5보다 크면 매수 쪽 시장가 주문이 많았다는 뜻이지 '돈이 들어왔다'는 뜻은 아니다. 거래 급증 = 최근 1시간 거래대금 ÷ 24시간 시간당 평균. 1분마다 바이낸스에서 직접 갱신.</p>
+</section>
+
+<section id="coins" class="cz">
+  <div class="tool">
+    <div class="seg" id="czWin"><span class="lb">기간</span><button data-v="1">1일</button><button data-v="3" class="on">3일</button><button data-v="7">7일</button></div>
+    <div class="seg" id="czF"><span class="lb">보기</span><button data-v="all" class="on">전체</button><button data-v="ev">이벤트</button><button data-v="flow">큰 이체</button><button data-v="wl">TOP 지갑</button><button data-v="ul">언락</button><button data-v="mk">시장</button><button data-v="adm" class="adm" hidden>보유·레인</button></div>
+    <input id="czQ" placeholder="종목 찾기 (예: EVAA)">
+    <span class="mean" id="czN" style="margin-left:auto;font-size:12px"></span>
+  </div>
+  <div id="czList"></div>
+  <p class="note">정보 표시용 — 진입 판단 아님. 최근 기간 안에 우리 정보(이벤트 카드·큰 이체·TOP 지갑 새 코인·언락 7일 이내·거래 급증·펀딩 극단)에 한 번이라도 걸린 종목만 모아, 걸린 종류가 많은 순 → 최신순으로 줄 세운다. 점수는 매기지 않는다. 줄을 누르면 1시간봉 7일 차트(▼ 거래소 입금 · ▲ 거래소 출금 · ● 이벤트 · ■ TOP 지갑)와 그 종목 소식이 시간순으로 펼쳐진다.</p>
 </section>
 
 <section id="now">
@@ -1429,6 +1470,213 @@ function dbFeed(){
 $("#dbSort").onclick = e => { const v=e.target.dataset?.v; if(!v) return; DB.sort=v; document.querySelectorAll("#dbSort button").forEach(b=>b.classList.toggle("on",b.dataset.v===v)); dbRender(); };
 function dbStart(){ dbStrip(); dbFeed(); dbLoad(); if(!DB.timer) DB.timer=setInterval(()=>{ if($("#dash").classList.contains("on") && !document.hidden) dbLoad(); }, 60000); }
 
+
+/* ───── 종목 탭: 흩어진 정보를 종목별로 묶음 ───── */
+const CZ = {win:3, f:"all", q:"", open:null, ch:null, mk:null, busy:false};
+const czBase = s => { s=String(s||"").toUpperCase().replace(/USDT$/,""); for(const p of ["1000000","10000","1000","1M"]) if(s.startsWith(p)&&s.length>p.length+1) return s.slice(p.length); return s; };
+const fmtPx = v => v==null?"—":v.toFixed(precOf(v));
+const czT = t => { const d=new Date((t+9*3600)*1000), z=n=>String(n).padStart(2,"0"); return `${z(d.getUTCMonth()+1)}.${z(d.getUTCDate())} ${z(d.getUTCHours())}:${z(d.getUTCMinutes())}`; };
+const CZ_EXR=/^(binance|bybit|okx|okex|kucoin|gate|bitget|mexc|htx|huobi|bingx|bitmart|coinbase|kraken|upbit|bithumb|crypto\.com|lbank|bitrue|xt|coinex)/i;
+function czCollect(){
+  const now=Date.now()/1000, since=now-CZ.win*86400, M={};
+  const add=(b,it)=>{ b=czBase(b); if(!b) return; (M[b]=M[b]||{base:b,items:[]}).items.push(it); };
+  ((EV.data&&EV.data.cards)||[]).forEach(c=>{ if(c.card_t<since) return; if(c.type==="LANE"&&!IS_ADMIN) return;
+    add(c.base,{t:c.card_t,src:c.type==="LANE"?"adm":"ev",chip:c.type==="LANE"?"레인 진입":"이벤트: "+c.kind,
+      txt:`<b>이벤트 카드</b> ${esc(c.kind)}${c.title?` — ${esc(c.title)}`:""}`, sub:c.base_rate&&c.base_rate.text?esc(c.base_rate.text):"", mark:"ev"}); });
+  ((OC.bsc&&OC.bsc.events)||[]).forEach(e=>{ const t=Date.parse(e.t)/1000; if(t<since) return;
+    if(CZ_EXR.test(e.from_label||"")&&CZ_EXR.test(e.to_label||"")) return;
+    const dep=/입금|→ 거래소/.test(e.kind), wd=/출금|거래소 →/.test(e.kind);
+    add(e.base,{t,src:"flow",chip:e.kind==="INS_MOVE"?"초기 보유 이동":(e.kind||"큰 이체"),cls:dep?"dep":wd?"wd":"mk",usd:e.usd,
+      txt:`<b style="color:${dep?"#ef7a6e":wd?"#5cc3dc":"inherit"}">${esc(e.kind==="INS_MOVE"?"초기 보유 이동":e.kind)}</b> ${usd(e.usd)}`, sub:`${esc(e.from_label||e.from)} → ${esc(e.to_label||e.to)}`, mark:dep?"dep":wd?"wd":null}); });
+  ((window.WN_DATA&&WN_DATA.items)||[]).forEach(x=>{ if(x.t<since||!x.self) return;
+    add(x.symbol,{t:x.t,src:"wl",chip:x.n_wallets>1?`TOP 지갑 ${x.n_wallets}곳`:"TOP 지갑 매수",txt:`<b style="color:#8ea2ff">TOP 지갑 새 코인</b> ${esc((x.tags||[]).join(" · "))}`, sub:`${esc(x.label||"")} · ${esc((x.wallet||"").slice(0,8))}…`, mark:"wl"}); });
+  const today=new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
+  ((window.UN&&UN.items)||[]).forEach(u=>{ if(u.date<today) return; const dd=Math.round((Date.parse(u.date)-Date.parse(today))/864e5); if(dd>7) return;
+    add(u.symbol,{t:now-1,src:"ul",chip:`언락 D-${dd}`,txt:`<b style="color:#c99be0">언락 예정</b> ${esc(u.date)} · 유통 ${u.pct.toFixed(1)}% · ${esc(u.kind||"")}`, sub:esc(u.past||""), fixed:true}); });
+  const X=DB.data;
+  if(X){ (X.top||[]).forEach(r=>{ if(r.vx>=2&&r.base!=="BTC"&&r.base!=="ETH") add(r.base,{t:X.at/1000,src:"mk",chip:`거래 급증 ×${r.vx.toFixed(1)}`,txt:`<b>최근 1시간 거래 급증</b> ×${r.vx.toFixed(1)} · 1h ${fP(r.ch1,1)} · TB ${r.tb!=null?r.tb.toFixed(2):"—"}`,sub:"",live:true}); });
+    (X.all||[]).forEach(r=>{ if(r.fund!=null&&r.fund<=-0.1) add(r.base,{t:X.at/1000,src:"mk",chip:`펀딩 ${r.fund.toFixed(2)}%`,txt:`<b>펀딩 극단</b> ${r.fund.toFixed(3)}% (다음 정산)`,sub:"",live:true}); }); }
+  if(IS_ADMIN){ const L=window.__LIVE__||{};
+    (L.open||[]).forEach(p=>add(p.symbol,{t:now,src:"adm",chip:`보유 중 · ${p.lane}`,txt:`<b style="color:#5fd08a">보유 중</b> ${esc(p.lane)} · 진입 ${esc(String(p.entry))} · 현재 ${p.ret!=null?fP(p.ret,1):"—"}`,sub:"",fixed:true,hold:true}));
+    const RKD=RK.data||{}; [...(RKD.nx||[]),...(RKD.cb||[])].slice(0,20).forEach(r=>add(r.symbol,{t:now-2,src:"adm",chip:`근접 ${r.lane} ${r.met}/${r.of}`,txt:`<b style="color:#5fd08a">레인 근접</b> ${esc(r.lane)} 조건 ${r.met}/${r.of}`,sub:"",fixed:true}));
+    ((L.hs&&L.hs.near)||[]).forEach(r=>add(r.symbol,{t:now-2,src:"adm",chip:"HS 근접",txt:`<b style="color:#5fd08a">HS · 선별 근접</b>`,sub:"",fixed:true})); }
+  return Object.values(M);
+}
+function czRender(){
+  let L=czCollect();
+  const srcs=r=>new Set(r.items.filter(i=>i.src!=="adm"||IS_ADMIN).map(i=>i.src));
+  if(CZ.f!=="all") L=L.filter(r=>srcs(r).has(CZ.f));
+  if(CZ.q) L=L.filter(r=>r.base.includes(CZ.q.toUpperCase()));
+  L.forEach(r=>{ r.items.sort((a,b)=>b.t-a.t); r.n=srcs(r).size; r.last=Math.max(...r.items.filter(i=>!i.fixed&&!i.live).map(i=>i.t),0); r.hold=r.items.some(i=>i.hold); });
+  L.sort((a,b)=>(b.hold-a.hold)||(b.n-a.n)||(b.last-a.last));
+  const tk={}; ((DB.data&&DB.data.all)||[]).forEach(x=>tk[x.base]=x);
+  $("#czN").textContent=`${L.length}종목 · 최근 ${CZ.win}일`;
+  if(!L.length){ $("#czList").innerHTML=`<div class="empty">이 기간·보기에 걸린 종목 없음</div>`; return; }
+  $("#czList").innerHTML=L.slice(0,80).map(r=>{
+    const seen={}, chips=r.items.filter(i=>{ const k=i.chip; if(seen[k]) {seen[k]++; return false;} seen[k]=1; return true; }).slice(0,8)
+      .map(i=>`<span class="chip ${i.src==="flow"?i.cls:i.src}">${esc(i.chip)}${seen[i.chip]>1?` ×${seen[i.chip]}`:""}</span>`).join("");
+    const t=tk[r.base];
+    return `<div class="row${CZ.open===r.base?" open":""}" data-b="${esc(r.base)}"><div class="hd"><div class="sym">${esc(r.base)}<small>${r.n}종류</small></div>
+      <div class="px">${t?`${t.last} <span class="${cP(t.ch)}">${fP(t.ch)}</span><br><span class="mean">${fU(t.qv)}</span>`:`<span class="mean">선물 없음/불러오는 중</span>`}</div>
+      <div class="chips">${chips}</div><div class="last">${r.last?czT(r.last):""}</div></div><div class="bd" id="czb_${esc(r.base)}"></div></div>`; }).join("");
+  if(CZ.open){ const r=L.find(x=>x.base===CZ.open); if(r) czDetail(r); }
+}
+/* 원형파 갠각 자동 그리기 (RW 스캐너 v0.7 규칙을 브라우저로 옮김 — 참고용, 메둥이 그린 선과 다를 수 있음)
+   A = 최근 150봉(마지막 12봉 제외) 최저 저가, 그 뒤 더 낮은 저가 없음 · H = A 뒤 첫 언덕(+5% 이상, 30% 되돌리면 확정, 확정 전 신고가면 계속)
+   B = H 다음 첫 골(저점에서 1.5u 반등 확인, A보다 위) · 1/1 = A→B, 1/2 = 기울기 2배
+   B 뒤: 1/1 아래로 내려왔다 1.5u 반등하면 B 옮김, 그 전에 종가가 1/1 −1% 아래면 '아래 이탈', 종가가 1/2 위면 '위 돌파' */
+function gannFind(B){
+  const n=B.length; if(n<80) return null;
+  const H_=i=>B[i][2], L_=i=>B[i][3], C_=i=>B[i][4];
+  const tr=[0]; for(let i=1;i<n;i++) tr.push(Math.max(H_(i)-L_(i),Math.abs(H_(i)-C_(i-1)),Math.abs(L_(i)-C_(i-1))));
+  const ur=[]; for(let i=14;i<n;i++){ let a=0; for(let j=i-13;j<=i;j++) a+=tr[j]; ur.push(a/14/C_(i)); }
+  ur.sort((a,b)=>a-b); const u=ur[Math.floor(ur.length/2)]||0.01;
+  const lo0=Math.max(0,n-150), hi0=n-12; if(hi0<=lo0+10) return null;
+  let iA=lo0; for(let i=lo0;i<hi0;i++) if(L_(i)<L_(iA)) iA=i;
+  for(let i=iA+1;i<n;i++) if(L_(i)<L_(iA)) return null;
+  const pA=L_(iA);
+  let iH=-1, pH=-1, iB=-1, pB=0, kc=-1;
+  let k=iA+1, hi=-1, ih=-1;
+  while(k<n){
+    if(H_(k)>hi){ hi=H_(k); ih=k; }
+    if(hi>=pA*1.05 && L_(k)<=hi-0.3*(hi-pA)){
+      // H 후보 확정 → B 찾기
+      let lo=Infinity, il=-1, ok=false, j=ih+1;
+      for(;j<n;j++){
+        if(H_(j)>hi) break;                       // 반등 확인 전 신고가 → H 계속
+        if(L_(j)<lo){ lo=L_(j); il=j; }
+        if(lo<=pA) return null;
+        if(j>il && H_(j)>=lo*(1+1.5*u)){ ok=true; break; }
+      }
+      if(ok){ iH=ih; pH=hi; iB=il; pB=lo; kc=j; break; }
+      if(j<n){ k=j; continue; }                   // 신고가로 끊김 → 그 봉부터 계속
+      return null;
+    }
+    k++;
+  }
+  if(iB<0 || iB-iA<4) return null;
+  let s=(pB-pA)/(iB-iA), state="active", tEv=null, mi=-1, mv=Infinity;
+  const l11=i=>pA+s*(i-iA), l12=i=>pA+2*s*(i-iA);
+  for(let i=kc+1;i<n;i++){
+    if(C_(i)>l12(i)){ state="up"; tEv=i; break; }
+    if(L_(i)<l11(i)){ if(L_(i)<mv){ mv=L_(i); mi=i; } }
+    if(mi>=0 && C_(i)<l11(i)*0.99){ state="down"; tEv=i; break; }
+    if(mi>=0 && i>mi && H_(i)>=mv*(1+1.5*u) && mv>pA){ iB=mi; pB=mv; s=(pB-pA)/(iB-iA); mi=-1; mv=Infinity; }
+  }
+  const ang=Math.atan(2*s/pA/u)*180/Math.PI;     // 참고용 각도(가격 단위 u 기준)
+  return {iA,pA,iH,pH,iB,pB,kc,s,state,tEv,u,l11,l12};
+}
+
+/* ───── 갠각 그리기 도구: 차트에서 A(앵커) → B 를 차례로 누르면 1/1(A→B)·1/2(기울기 2배) 선을 긋는다.
+   누른 봉의 저가·고가 중 가까운 쪽에 붙음(자석). 종목·봉마다 이 브라우저에 저장. ───── */
+const czKey = () => `gann:${CZ.dsym}|${CZ.dtf}`;
+function czDrawLoad(){ try{ const v=localStorage.getItem(czKey()); return v==null?undefined:JSON.parse(v); }catch(e){ return undefined; } }
+function czDrawSave(v){ CZ.mem=CZ.mem||{}; CZ.mem[czKey()]=v; try{ v?localStorage.setItem(czKey(),JSON.stringify(v)):localStorage.removeItem(czKey()); }catch(e){} }
+function czDrawGet(){ const m=(CZ.mem||{})[czKey()]; if(m!==undefined) return m; const v=czDrawLoad(); return v===undefined?null:v; }
+function czDrawHint(){ const h=$("#czHint"); if(!h) return;
+  h.textContent = CZ.drawing ? (CZ.pick ? "② B(두 번째 점)를 누르세요 — 보통 H 다음 첫 골" : "① A(앵커)를 누르세요 — 바닥 봉, 가까운 저가·고가에 붙음") : ""; }
+function czDrawSetup(ch, cs, BA, sym, tf, sec, off){
+  CZ.dsym=sym; CZ.dtf=tf;
+  const idx={}; BA.forEach((b,i)=>idx[b[0]+KST]=i); const last=BA.length-1;
+  const tOf=i=>(i<=last?BA[i][0]:BA[last][0]+(i-last)*sec)+KST;
+  const iOf=t=>{ if(idx[t]!=null) return idx[t]; return last+Math.round((t-KST-BA[last][0])/sec); };
+  let lines=[];
+  const draw=()=>{
+    lines.forEach(x=>{ try{ ch.removeSeries(x); }catch(e){} }); lines=[];
+    const g=czDrawGet(), info=$("#czDrawInfo"), mk=(cs._czMk||[]).slice();
+    if(CZ.pick) mk.push({time:CZ.pick.t,position:"belowBar",shape:"arrowUp",color:"#ffffff",size:0.6,text:"A"});
+    if(!g){ cs.setMarkers(mk.sort((a,b)=>a.time-b.time)); if(info) info.innerHTML=""; return; }
+    const iA=iOf(g.tA), iB=iOf(g.tB); if(iB<=iA) return;
+    const s=(g.pB-g.pA)/(iB-iA), f11=i=>g.pA+s*(i-iA), f12=i=>g.pA+2*s*(i-iA);
+    const ext=tf==="1h"?36:18, pts=[]; for(let i=Math.max(iA,off||0);i<=last+ext;i++) pts.push(i);
+    const add=(f,col)=>{ const se=ch.addLineSeries({color:col,lineWidth:2,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false}); se.setData(pts.map(i=>({time:tOf(i),value:f(i)}))); lines.push(se); };
+    add(f11,"#e0a23a"); add(f12,"#5cc3dc");
+    if(iA>=(off||0)) mk.push({time:g.tA,position:"belowBar",shape:"arrowUp",color:"#ffffff",size:0.6,text:"A"}); mk.push({time:g.tB,position:"belowBar",shape:"arrowUp",color:"#ffffff",size:0.6,text:"B"});
+    cs.setMarkers(mk.sort((a,b)=>a.time-b.time));
+    const c=BA[last][4], lo=f11(last), hi=f12(last), pos=(c-lo)/(hi-lo)*100;
+    let st="갠각 안";
+    for(let i=Math.max(iB+1,0);i<=last;i++){ if(BA[i][4]>f12(i)){ st=`1/2 위 마감 (${czT(BA[i][0])})`; break; } if(BA[i][4]<f11(i)*0.99){ st=`1/1 −1% 아래 마감 (${czT(BA[i][0])})`; break; } }
+    if(info) info.innerHTML=`<span style="color:#e0a23a">━ 1/1</span> ${fmtPx(lo)} · <span style="color:#5cc3dc">━ 1/2</span> ${fmtPx(hi)} (지금 봉) · 현재가 위치 ${isFinite(pos)?pos.toFixed(0)+"%":"—"} · 상태: ${st}<br>다음 봉 기준 1/2 +1% <b>${fmtPx(f12(last+1)*1.01)}</b> · 1/1 −1% <b>${fmtPx(f11(last+1)*0.99)}</b> <span class="mean">(내가 그린 선 · 이 브라우저에 저장)</span>`;
+  };
+  const onPick=p=>{
+    if(!CZ.drawing||!p||!p.point||p.time==null) return;
+    const i=idx[p.time]; if(i==null) return;
+    const price=cs.coordinateToPrice(p.point.y), b=BA[i];
+    const snap=Math.abs(price-b[3])<=Math.abs(price-b[2])?b[3]:b[2];
+    if(!CZ.pick || p.time<=CZ.pick.t){ CZ.pick={t:p.time,p:snap}; czDrawHint(); draw(); return; }
+    czDrawSave({tA:CZ.pick.t,pA:CZ.pick.p,tB:p.time,pB:snap,at:Date.now()});
+    CZ.pick=null; CZ.drawing=false; document.querySelectorAll('#czDraw button[data-d="draw"]').forEach(x=>x.classList.remove("on")); czDrawHint(); draw();
+  };
+  ch.subscribeClick(onPick);
+  if(ch.subscribeDblClick) ch.subscribeDblClick(onPick);      // 빠르게 두 번 눌러도 두 번째 점으로 받음
+  draw();
+}
+
+async function czDetail(r){
+  const el=document.getElementById("czb_"+r.base); if(!el) return;
+  const tf=CZ.tf||"1h", shown=tf==="1h"?168:120;
+  el.innerHTML=`<div><div class="seg" id="czTf" style="margin-bottom:6px"><span class="lb">봉</span><button data-v="1h" class="${tf==="1h"?"on":""}">1시간</button><button data-v="4h" class="${tf==="4h"?"on":""}">4시간</button></div> <div class="seg" id="czDraw" style="margin-bottom:6px;margin-left:6px"><span class="lb">갠각</span><button data-d="draw" class="${CZ.drawing?"on":""}">✎ 그리기</button><button data-d="clear">지우기</button><button data-d="auto" class="${CZ.gann?"on":""}">자동(참고)</button></div><div class="cv" id="czCv"></div><div class="lg">${tf==="1h"?"1시간봉 7일":"4시간봉 20일"} · ▼ 거래소 입금 · ▲ 거래소 출금 · ● 이벤트 카드 · ■ TOP 지갑 매수 · 시각 KST</div><div class="lg" id="czHint" style="color:#e0b45a"></div><div class="lg" id="czDrawInfo"></div><div class="lg" id="czGann"></div><div class="facts" id="czFacts"></div></div>
+    <div class="tl">${r.items.map(i=>`<div class="it"><span class="tm">${i.fixed?"예정·현재":i.live?"지금":czT(i.t)}</span><div>${i.txt}${i.sub?`<div class="sub">${i.sub}</div>`:""}</div></div>`).join("")}</div>`;
+  if(CZ.ch){ try{CZ.ch.remove();}catch(e){} CZ.ch=null; }
+  let sym=null, k=null;
+  for(const s of [r.base+"USDT","1000"+r.base+"USDT","1000000"+r.base+"USDT"]){ try{ const j=await bj(`/fapi/v1/klines?symbol=${s}&interval=${tf}&limit=500`); if(j&&j.length){ sym=s; k=j; break; } }catch(e){} }
+  if(!k){ $("#czCv").innerHTML=`<div class="mean" style="padding:14px">바이낸스 선물 봉 없음</div>`; return; }
+  const BA=k.map(x=>[Math.floor(x[0]/1000),+x[1],+x[2],+x[3],+x[4],+x[7],+x[10]]);
+  const B=BA.slice(-shown), off=BA.length-B.length, sec=tf==="1h"?3600:14400;
+  const ch=LightweightCharts.createChart($("#czCv"),{autoSize:true,layout:{background:{type:"solid",color:"#111"},textColor:"#8a877f",fontSize:11},
+    grid:{vertLines:{color:"#1b1b1b"},horzLines:{color:"#1b1b1b"}},timeScale:{timeVisible:true,borderColor:"#262626"},rightPriceScale:{borderColor:"#262626"},crosshair:{mode:0}});
+  CZ.ch=ch; const pr=precOf(B.at(-1)[4]);
+  const cs=ch.addCandlestickSeries({upColor:"#2fbf71",downColor:"#e5534b",borderVisible:false,wickUpColor:"#2fbf71",wickDownColor:"#e5534b",priceFormat:{type:"price",precision:pr,minMove:Math.pow(10,-pr)}});
+  cs.setData(B.map(b=>({time:b[0]+KST,open:b[1],high:b[2],low:b[3],close:b[4]})));
+  cs.priceScale().applyOptions({scaleMargins:{top:0.1,bottom:0.22}});
+  const vs=ch.addHistogramSeries({priceFormat:{type:"volume"},priceScaleId:"v"}); vs.priceScale().applyOptions({scaleMargins:{top:0.82,bottom:0}});
+  vs.setData(B.map(b=>({time:b[0]+KST,value:b[5],color:b[4]>=b[1]?"#2fbf7140":"#e5534b40"})));
+  const t0=B[0][0], mxu=Math.max(1,...r.items.filter(i=>i.usd).map(i=>i.usd));
+  const MK={dep:{position:"aboveBar",shape:"arrowDown",color:"#ef6a5e"},wd:{position:"belowBar",shape:"arrowUp",color:"#3fa7c4"},ev:{position:"aboveBar",shape:"circle",color:"#f0c46a"},wl:{position:"belowBar",shape:"square",color:"#8ea2ff"}};
+  const mk=r.items.filter(i=>i.mark&&MK[i.mark]&&i.t>=t0).map(i=>({time:Math.floor(i.t/sec)*sec+KST,...MK[i.mark],size:i.usd?0.5+Math.sqrt(i.usd/mxu):0.8,text:""}));
+  // 갠각
+  const G = CZ.gann ? gannFind(BA) : null;
+  if(G){
+    const tA=BA[G.iA][0], last=BA.length-1, ext=tf==="1h"?24:12, pts=[];
+    for(let i=G.iA;i<=last+ext;i++) pts.push(i);
+    const tOf=i=> (i<=last? BA[i][0] : BA[last][0]+(i-last)*sec)+KST;
+    const ln=(f,col,st)=>{ const se=ch.addLineSeries({color:col,lineWidth:1.5,lineStyle:st,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false});
+      se.setData(pts.filter(i=>BA[Math.min(i,last)][0]>=B[0][0]||i>last).map(i=>({time:tOf(i),value:f(i)}))); };
+    ln(G.l11,"#e0a23a",0); ln(G.l12,"#5cc3dc",0);
+    [["A",G.iA,"belowBar"],["H",G.iH,"aboveBar"],["B",G.iB,"belowBar"]].forEach(([t,i,pos])=>{ if(BA[i][0]>=B[0][0]) mk.push({time:BA[i][0]+KST,position:pos,shape:pos==="belowBar"?"arrowUp":"arrowDown",color:"#e8e6e1",size:0.4,text:t}); });
+    const now=G.l11(last), up=G.l12(last), c=BA[last][4], pos=(c-now)/(up-now)*100;
+    const stx=G.state==="up"?`1/2 위 돌파 (${czT(BA[G.tEv][0])})`:G.state==="down"?`1/1 아래 이탈 (${czT(BA[G.tEv][0])})`:`갠각 안 · 1/1~1/2 사이 ${pos.toFixed(0)}% 위치`;
+    $("#czGann").innerHTML=`<span style="color:#e0a23a">━ 1/1</span> <span style="color:#5cc3dc">━ 1/2</span> 갠각(자동, 참고용) · A ${czT(BA[G.iA][0])} · B ${czT(BA[G.iB][0])} · ${stx}`+
+      (IS_ADMIN&&G.state==="active"?` · <b>다음 봉 롱 ${fmtPx(G.l12(last+1)*1.01)} / 숏 ${fmtPx(G.l11(last+1)*0.99)}</b>`:"");
+  } else if(CZ.gann){ $("#czGann").textContent="갠각(자동): 지금 조건에 맞는 원형파 없음"; }
+  cs._czMk = mk;
+  cs.setMarkers(mk.sort((a,b)=>a.time-b.time)); ch.timeScale().fitContent();
+  czDrawSetup(ch, cs, BA, sym, tf, sec, off);
+  const L4=B.slice(-4), q=L4.reduce((a,b)=>a+b[5],0), tb=L4.reduce((a,b)=>a+b[6],0);
+  const c7=(B.at(-1)[4]/B[0][1]-1)*100, hi=Math.max(...B.map(b=>b[2])), lo=Math.min(...B.map(b=>b[3]));
+  let fund=null, oi=null, ls=null;
+  try{ fund=+(await bj(`/fapi/v1/premiumIndex?symbol=${sym}`)).lastFundingRate*100; }catch(e){}
+  try{ const o=await bj(`/futures/data/openInterestHist?symbol=${sym}&period=1h&limit=25`); if(o&&o.length){ oi=+o.at(-1).sumOpenInterestValue; oi={v:oi,c:(oi/ +o[0].sumOpenInterestValue-1)*100}; } }catch(e){}
+  try{ ls=+(await bj(`/futures/data/globalLongShortAccountRatio?symbol=${sym}&period=1h&limit=1`))[0].longShortRatio; }catch(e){}
+  const tkr=(DB.data&&DB.data.all||[]).find(x=>x.sym===sym);
+  $("#czFacts").innerHTML=[[(tf==="1h"?"7일":"20일")+" 등락",fP(c7,1)],["기간 고점 대비",fP((B.at(-1)[4]/hi-1)*100,1)],["기간 저점 대비",fP((B.at(-1)[4]/lo-1)*100,1)],
+    ["OI",oi?fU(oi.v):"—"],["OI 24시간",oi?fP(oi.c,1):"—"],["펀딩",fund!=null?fund.toFixed(3)+"%":"—"],
+    ["계정 롱숏비",ls?ls.toFixed(2):"—"],["TB(1h)",q?(tb/q).toFixed(2):"—"],["24h 거래대금",tkr?fU(tkr.qv):"—"]]
+    .map(([l,v])=>`<div><div class="l">${l}</div><div class="v">${v}</div></div>`).join("");
+}
+$("#czList").addEventListener("click",e=>{
+  const b=e.target.closest("#czTf button"); if(b){ CZ.tf=b.dataset.v; czRender(); return; }
+  const d=e.target.closest("#czDraw button"); if(!d) return;
+  if(d.dataset.d==="draw"){ CZ.drawing=!CZ.drawing; CZ.pick=null; d.classList.toggle("on",CZ.drawing); czDrawHint(); }
+  if(d.dataset.d==="clear"){ CZ.drawing=false; CZ.pick=null; czDrawSave(null); czRender(); }
+  if(d.dataset.d==="auto"){ CZ.gann=!CZ.gann; czRender(); }
+});
+$("#czList").onclick=e=>{ const row=e.target.closest(".row"); if(!row||e.target.closest(".bd")) return; const b=row.dataset.b; CZ.open=CZ.open===b?null:b; czRender(); };
+$("#czWin").onclick=e=>{ const v=e.target.dataset?.v; if(!v) return; CZ.win=+v; document.querySelectorAll("#czWin button").forEach(x=>x.classList.toggle("on",x.dataset.v===v)); czRender(); };
+$("#czF").onclick=e=>{ const v=e.target.dataset?.v; if(!v) return; CZ.f=v; document.querySelectorAll("#czF button").forEach(x=>x.classList.toggle("on",x.dataset.v===v)); czRender(); };
+$("#czQ").oninput=e=>{ CZ.q=e.target.value.trim(); czRender(); };
+async function czStart(){ czRender(); if(!DB.data){ await dbLoad(); czRender(); } }
+
 /* 관리자 전용 탭: 지금 · 신호 기록 · 성적판 (+ 회원 관리) */
 let IS_ADMIN = false;
 const ADMIN_TABS = new Set(["now","log","score","members"]);
@@ -1436,6 +1684,7 @@ const firstTab = () => "dash";
 function setAdmin(on){
   IS_ADMIN = on;
   document.querySelectorAll("nav button.adm").forEach(b=>b.hidden=!on);
+  document.querySelectorAll("#czF button.adm").forEach(b=>b.hidden=!on);
   const sb=document.querySelector('#cShow button[data-v="signal"]'); if(sb) sb.hidden=!on;
   if(!on && CH.show==="signal") CH.show="all";
 }
@@ -1448,6 +1697,7 @@ function showTab(t){
   if(t==="members"){ MV.armed = null; renderMembers(); }
   if(t==="events"){ renderEvents(); renderUnlocks(); }
   if(t==="dash") dbStart();
+  if(t==="coins") czStart();
 }
 $("#nav").onclick = e => { const t=e.target.dataset?.t; if(!t) return; showTab(t); if(location.hash.slice(1)!==t) history.replaceState(null,"","#"+t); };
 $("#range").onclick = e => { const r=e.target.dataset?.r; if(r==null) return; RANGE=+r; document.querySelectorAll("#range button").forEach(b=>b.classList.toggle("on",b===e.target)); renderBreadth(); };
