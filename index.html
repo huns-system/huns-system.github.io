@@ -293,6 +293,7 @@ svg text{font-family:'Noto Sans KR',sans-serif}
 <nav id="nav">
   <button data-t="dash" class="on">현황판</button>
   <button data-t="coins">종목</button>
+  <button data-t="runner">러너 조건</button>
   <button data-t="now" class="adm" hidden>지금</button>
   <button data-t="events">이벤트</button>
   <button data-t="info">종합 차트</button>
@@ -331,6 +332,17 @@ svg text{font-family:'Noto Sans KR',sans-serif}
   </div>
   <div id="czList"></div>
   <p class="note">정보 표시용 — 진입 판단 아님. 최근 기간 안에 우리 정보(이벤트 카드·큰 이체·TOP 지갑 새 코인·언락 7일 이내·거래 급증·펀딩 극단)에 한 번이라도 걸린 종목만 모아, 걸린 종류가 많은 순 → 최신순으로 줄 세운다. 점수는 매기지 않는다. 줄을 누르면 1시간봉 7일 차트(▼ 거래소 입금 · ▲ 거래소 출금 · ● 이벤트 · ■ TOP 지갑)와 그 종목 소식이 시간순으로 펼쳐진다.</p>
+</section>
+
+<section id="runner" class="cz">
+  <div class="tool">
+    <div class="seg" id="rnF"><span class="lb">충족</span><button data-v="5" class="on">5개 모두</button><button data-v="4">4개 이상</button><button data-v="3">3개 이상</button><button data-v="0">전체</button></div>
+    <input id="rnQ" placeholder="종목 찾기 (예: AIOT)">
+    <span class="mean" id="rnN" style="margin-left:auto;font-size:12px"></span>
+  </div>
+  <div class="card" style="padding:12px 14px;margin-bottom:10px;font-size:13px;line-height:1.7" id="rnRules"></div>
+  <div class="card" style="padding:0;overflow:auto" id="rnList"></div>
+  <p class="note" id="rnNote"></p>
 </section>
 
 <section id="now">
@@ -488,12 +500,12 @@ async function sbFiles(names){
 }
 async function load(){
   if (window.__DATA__ && !window.__SB_FAKE__) return window.__DATA__;
-  const names = ["latest.json","signals.json","scoreboard.json","breadth.json","charts.json","onchain.json","ranks.json","live.json","bsc.json","events.json","unlocks.json","wallets.json","wallet_new.json","exholdings.json"];
+  const names = ["latest.json","signals.json","scoreboard.json","breadth.json","charts.json","onchain.json","ranks.json","live.json","bsc.json","events.json","unlocks.json","wallets.json","wallet_new.json","exholdings.json","nox2027.json"];
   // 관리자: 매매 내역이 든 원본은 adm/… (데이터베이스 규칙이 관리자만 읽게 막음). 없으면 같은 이름 파일로
   const m = await sbFiles(IS_ADMIN ? names.concat(ADM_FILES.map(n=>"adm/"+n)) : names);
   if (IS_ADMIN) ADM_FILES.forEach(n => { if (m["adm/"+n] != null) m[n] = m["adm/"+n]; });
   return {latest:m["latest.json"], signals:m["signals.json"]||[], score:m["scoreboard.json"], breadth:m["breadth.json"],
-          charts:m["charts.json"], onchain:m["onchain.json"], ranks:m["ranks.json"], live:m["live.json"], bsc:m["bsc.json"], events:m["events.json"], unlocks:m["unlocks.json"], wallets:m["wallets.json"], wallet_new:m["wallet_new.json"], exholdings:m["exholdings.json"]};
+          charts:m["charts.json"], onchain:m["onchain.json"], ranks:m["ranks.json"], live:m["live.json"], bsc:m["bsc.json"], events:m["events.json"], unlocks:m["unlocks.json"], wallets:m["wallets.json"], wallet_new:m["wallet_new.json"], exholdings:m["exholdings.json"], nox2027:m["nox2027.json"]};
 }
 function gate(view, msg){
   const G = $("#gbox"); $("#gate").hidden = false;
@@ -1512,6 +1524,7 @@ function czCollect(){
     (L.open||[]).forEach(p=>add(p.symbol,{t:now,src:"adm",chip:`보유 중 · ${p.lane}`,txt:`<b style="color:#5fd08a">보유 중</b> ${esc(p.lane)} · 진입 ${esc(String(p.entry))} · 현재 ${p.ret!=null?fP(p.ret,1):"—"}`,sub:"",fixed:true,hold:true}));
     const RKD=RK.data||{}; [...(RKD.nx||[]),...(RKD.cb||[])].slice(0,20).forEach(r=>add(r.symbol,{t:now-2,src:"adm",chip:`근접 ${r.lane} ${r.met}/${r.of}`,txt:`<b style="color:#5fd08a">레인 근접</b> ${esc(r.lane)} 조건 ${r.met}/${r.of}`,sub:"",fixed:true}));
     ((L.hs&&L.hs.near)||[]).forEach(r=>add(r.symbol,{t:now-2,src:"adm",chip:"HS 근접",txt:`<b style="color:#5fd08a">HS · 선별 근접</b>`,sub:"",fixed:true})); }
+  if(CZ.force){ const b=czBase(CZ.force); if(!M[b]) M[b]={base:b,items:[]}; }
   return Object.values(M);
 }
 function czRender(){
@@ -1519,6 +1532,7 @@ function czRender(){
   const srcs=r=>new Set(r.items.filter(i=>i.src!=="adm"||IS_ADMIN).map(i=>i.src));
   if(CZ.f!=="all") L=L.filter(r=>srcs(r).has(CZ.f));
   if(CZ.q) L=L.filter(r=>r.base.includes(CZ.q.toUpperCase()));
+  if(CZ.force && CZ.q.toUpperCase()!==CZ.force) CZ.force=null;
   L.forEach(r=>{ r.items.sort((a,b)=>b.t-a.t); r.n=srcs(r).size; r.last=Math.max(...r.items.filter(i=>!i.fixed&&!i.live).map(i=>i.t),0); r.hold=r.items.some(i=>i.hold); });
   L.sort((a,b)=>(b.hold-a.hold)||(b.n-a.n)||(b.last-a.last));
   const tk={}; ((DB.data&&DB.data.all)||[]).forEach(x=>tk[x.base]=x);
@@ -1768,6 +1782,35 @@ $("#czF").onclick=e=>{ const v=e.target.dataset?.v; if(!v) return; CZ.f=v; docum
 $("#czQ").oninput=e=>{ CZ.q=e.target.value.trim(); czRender(); };
 async function czStart(){ czRender(); if(!DB.data){ await dbLoad(); czRender(); } }
 
+
+/* ───── 러너 조건 탭: Nox '2027 리스트' 5가지 특징 충족 여부 ───── */
+const RNS = {min:5, q:""};
+function renderRunner(){
+  const J=window.RN;
+  if(!J){ $("#rnList").innerHTML=`<div class="empty" style="border:0">아직 계산 안 됨 — PC 발행기가 하루 1번 계산</div>`; $("#rnRules").innerHTML=""; return; }
+  const R=J.rules||{};
+  $("#rnRules").innerHTML=`<b>조건</b> (출처: Nox 12-04 '2027 리스트' 글 — 2026 대형 러너의 공통 특징)<br>`+
+    ["c1","c2","c3","c4","c5"].map((k,i)=>`<b>${"①②③④⑤"[i]}</b> ${esc(R[k]||"")}`).join("<br>")+
+    `<div class="mean" style="margin-top:6px">✓ 초록 = 충족 · 회색 = 미충족 · ? = 모름(데이터 없음) · 계산 ${czT(Date.parse(J.generated_at)/1000)}</div>`;
+  let L=(J.items||[]).filter(r=>r.n>=RNS.min);
+  if(RNS.q) L=(J.items||[]).filter(r=>r.base.includes(RNS.q.toUpperCase()));
+  const ok=(v,txt)=>v===true?`<span style="color:#5fd08a">✓ ${txt}</span>`:v===false?`<span class="mean">${txt}</span>`:`<span class="mean">? ${txt}</span>`;
+  const mo=d=>d<60?`${d}일`:`${(d/30.4).toFixed(0)}개월`;
+  $("#rnN").textContent=`${L.length}종목 / 전체 ${(J.items||[]).length}`;
+  $("#rnList").innerHTML = L.length? `<table class="flows"><tr><th>종목</th><th>충족</th><th>① 고점 대비</th><th>② 선물 상장</th><th>③ 유통 비율</th><th>④ 상위 10 지갑</th><th>⑤ 바이낸스 현물</th><th>시총</th></tr>`+
+    L.slice(0,300).map(r=>`<tr><td><a href="#" data-b="${esc(r.base)}" class="rnGo" style="font-family:var(--mono);font-weight:700">${esc(r.base)}</a></td>
+      <td><b>${r.n}</b>/5${r.unknown?` <span class="mean">(?${r.unknown})</span>`:""}</td>
+      <td>${ok(r.c1, r.dd!=null?r.dd.toFixed(0)+"%":"—")}</td><td>${ok(r.c2, mo(r.age_d))}</td>
+      <td>${ok(r.c3, r.circ_pct!=null?r.circ_pct.toFixed(0)+"%":"—")}</td><td>${ok(r.c4, r.top10!=null?r.top10.toFixed(0)+"%":"—")}</td>
+      <td>${ok(r.c5, r.spot==null?"—":r.spot?"있음":"없음")}</td><td class="mean">${r.mcap?fU(r.mcap):"—"}</td></tr>`).join("")+`</table>`
+    : `<div class="empty" style="border:0">이 조건에 맞는 종목 없음</div>`;
+  $("#rnNote").textContent=(J.note||"")+" 종목 이름을 누르면 종목 탭에서 차트·호가·보유량을 펼친다.";
+}
+$("#rnF").onclick=e=>{ const v=e.target.dataset?.v; if(v==null) return; RNS.min=+v; document.querySelectorAll("#rnF button").forEach(x=>x.classList.toggle("on",x.dataset.v===v)); renderRunner(); };
+$("#rnQ").oninput=e=>{ RNS.q=e.target.value.trim(); renderRunner(); };
+$("#rnList").onclick=e=>{ const a=e.target.closest(".rnGo"); if(!a) return; e.preventDefault(); const b=a.dataset.b;
+  CZ.force=b; CZ.q=b; CZ.open=b; CZ.f="all"; $("#czQ").value=b; document.querySelectorAll("#czF button").forEach(x=>x.classList.toggle("on",x.dataset.v==="all")); showTab("coins"); };
+
 /* 관리자 전용 탭: 지금 · 신호 기록 · 성적판 (+ 회원 관리) */
 let IS_ADMIN = false;
 const ADMIN_TABS = new Set(["now","log","score","members"]);
@@ -1789,6 +1832,7 @@ function showTab(t){
   if(t==="events"){ renderEvents(); renderUnlocks(); }
   if(t==="dash") dbStart();
   if(t==="coins") czStart();
+  if(t==="runner") renderRunner();
 }
 $("#nav").onclick = e => { const t=e.target.dataset?.t; if(!t) return; showTab(t); if(location.hash.slice(1)!==t) history.replaceState(null,"","#"+t); };
 $("#range").onclick = e => { const r=e.target.dataset?.r; if(r==null) return; RANGE=+r; document.querySelectorAll("#range button").forEach(b=>b.classList.toggle("on",b===e.target)); renderBreadth(); };
@@ -1798,7 +1842,7 @@ async function boot(){
   const D = await load();
   if (window.__DATA__ && window.__DATA__.demo) $("#demo").style.display="block";
   $("#stamp").innerHTML = D.latest ? `마지막 갱신 ${kst(D.latest.generated_at)} KST<br>다음 갱신 매시 5분` : "데이터를 불러오지 못했습니다";
-  BR = D.breadth; CH.snap = D.charts; OC.data = D.onchain; OC.bsc = D.bsc; window.__LIVE__ = D.live||{}; RK.data = D.ranks; renderRank(); EV.data = D.events; window.UN = D.unlocks; window.WL = D.wallets; window.WN_DATA = D.wallet_new; window.EXH = D.exholdings;
+  BR = D.breadth; CH.snap = D.charts; OC.data = D.onchain; OC.bsc = D.bsc; window.__LIVE__ = D.live||{}; RK.data = D.ranks; renderRank(); EV.data = D.events; window.UN = D.unlocks; window.WL = D.wallets; window.WN_DATA = D.wallet_new; window.EXH = D.exholdings; window.RN = D.nox2027;
   { const cs=(D.events&&D.events.cards)||[], d=cs.filter(c=>Date.now()/1000-c.card_t<86400);
     const by={}; d.forEach(c=>by[c.kind]=(by[c.kind]||0)+1);
     $("#evNow").innerHTML = d.length? `<div class="card" style="padding:10px 16px;cursor:pointer" onclick="showTab('events')">이벤트 최근 24시간 <b>${d.length}건</b> <span class="mean">— ${Object.entries(by).map(([k,n])=>esc(k)+" "+n).join(" · ")}</span> <span style="color:var(--blue);float:right">보기 →</span></div>` : ""; }
