@@ -293,7 +293,7 @@ svg text{font-family:'Noto Sans KR',sans-serif}
 <nav id="nav">
   <button data-t="dash" class="on">현황판</button>
   <button data-t="coins">종목</button>
-  <button data-t="runner">러너 조건</button>
+  <button data-t="runner">헌터</button>
   <button data-t="now" class="adm" hidden>지금</button>
   <button data-t="events">이벤트</button>
   <button data-t="info">종합 차트</button>
@@ -335,14 +335,22 @@ svg text{font-family:'Noto Sans KR',sans-serif}
 </section>
 
 <section id="runner" class="cz">
-  <div class="tool">
-    <div class="seg" id="rnF"><span class="lb">충족</span><button data-v="5" class="on">5개 모두</button><button data-v="4">4개 이상</button><button data-v="3">3개 이상</button><button data-v="0">전체</button></div>
-    <input id="rnQ" placeholder="종목 찾기 (예: AIOT)">
-    <span class="mean" id="rnN" style="margin-left:auto;font-size:12px"></span>
+  <div class="card" style="padding:14px 16px;margin-bottom:12px;line-height:1.75;font-size:13.5px">
+    <b style="font-size:15px">🌅 BSC-A · 알파 러너</b> <span class="mean">— 바이낸스 알파를 거쳐 선물에 오른 신생 코인 가운데, 크게 눌려 있다가 다시 깨어나는 순간을 관찰합니다.</span><br>
+    • <b>어떤 코인을 보나</b>: 선물에 상장된 지 1년이 안 됐고, 아직 현물 상장이 없으며, 상장 뒤 고점에서 크게 내려와 있는 알파 코인. 대상 목록은 매일 아침 새로 만든다.<br>
+    • <b>언제 알리나</b>: 조용하던 코인에 평소보다 훨씬 큰 거래대금이 몰리며 짧은 시간에 가격이 뛰어오를 때. 1시간봉이 마감된 뒤에만 판정.<br>
+    • <b>읽는 법</b>: 깨어난 코인의 절반 이상은 다시 가라앉고, 소수의 큰 상승이 결과 대부분을 만든다. 오른다는 예고가 아니라 지켜볼 만한 움직임이 생겼다는 정보.
   </div>
-  <div class="card" style="padding:12px 14px;margin-bottom:10px;font-size:13px;line-height:1.7" id="rnRules"></div>
-  <div class="card" style="padding:0;overflow:auto" id="rnList"></div>
-  <p class="note" id="rnNote"></p>
+  <div id="huAdm"></div>
+  <h2>최근 관찰 <span class="sub" id="huSigSub"></span></h2>
+  <div id="huSig"></div>
+  <h2 style="margin-top:20px">후보 <span class="sub" id="huN"></span></h2>
+  <div class="tool">
+    <div class="seg" id="huF"><span class="lb">보기</span><button data-v="P" class="on">감시 대상</button><button data-v="4">4개 이상</button><button data-v="3">3개 이상</button><button data-v="0">전체</button></div>
+    <input id="huQ" placeholder="종목 찾기">
+  </div>
+  <div id="huList"></div>
+  <p class="note">정보 표시용 — 진입 판단 아님. 만족 개수는 대상 조건 5가지(알파·선물 / 신생 상장 / 현물 없음 / 거래 활발 / 크게 눌림) 중 몇 개에 해당하는지. 4개 이상이면 차트를 바로 볼 수 있다. 조건 기준값은 공개하지 않는다.</p>
 </section>
 
 <section id="now">
@@ -485,7 +493,7 @@ const kst = iso => { if(!iso) return "—"; const d=new Date(iso); return d.toLo
 /* ───── 가입제: Supabase ───── */
 const SUPABASE_URL = "https://czhloffxoaatqmknltvp.supabase.co";        // 예: https://abcd1234.supabase.co
 const SUPABASE_ANON_KEY = "sb_publishable_RNU9BJO89R15wlYy4AF6fQ_W8sp7DOL";  // 공개용 키(브라우저에 넣어도 되는 키)   // Settings → API 의 anon(public) 키. 공개돼도 되는 키이고, 실제 보호는 데이터베이스 규칙이 한다
-const ADM_FILES = ["latest.json","signals.json","scoreboard.json","live.json","charts.json","events.json"];
+const ADM_FILES = ["latest.json","signals.json","scoreboard.json","live.json","charts.json","events.json","hunter.json"];
 let SB = null, ME = null, PROF = null, STARTED = false, TIMER = null;
 function sbClient(){
   if (SB) return SB;
@@ -500,12 +508,12 @@ async function sbFiles(names){
 }
 async function load(){
   if (window.__DATA__ && !window.__SB_FAKE__) return window.__DATA__;
-  const names = ["latest.json","signals.json","scoreboard.json","breadth.json","charts.json","onchain.json","ranks.json","live.json","bsc.json","events.json","unlocks.json","wallets.json","wallet_new.json","exholdings.json","nox2027.json"];
+  const names = ["latest.json","signals.json","scoreboard.json","breadth.json","charts.json","onchain.json","ranks.json","live.json","bsc.json","events.json","unlocks.json","wallets.json","wallet_new.json","exholdings.json","hunter.json"];
   // 관리자: 매매 내역이 든 원본은 adm/… (데이터베이스 규칙이 관리자만 읽게 막음). 없으면 같은 이름 파일로
   const m = await sbFiles(IS_ADMIN ? names.concat(ADM_FILES.map(n=>"adm/"+n)) : names);
   if (IS_ADMIN) ADM_FILES.forEach(n => { if (m["adm/"+n] != null) m[n] = m["adm/"+n]; });
   return {latest:m["latest.json"], signals:m["signals.json"]||[], score:m["scoreboard.json"], breadth:m["breadth.json"],
-          charts:m["charts.json"], onchain:m["onchain.json"], ranks:m["ranks.json"], live:m["live.json"], bsc:m["bsc.json"], events:m["events.json"], unlocks:m["unlocks.json"], wallets:m["wallets.json"], wallet_new:m["wallet_new.json"], exholdings:m["exholdings.json"], nox2027:m["nox2027.json"]};
+          charts:m["charts.json"], onchain:m["onchain.json"], ranks:m["ranks.json"], live:m["live.json"], bsc:m["bsc.json"], events:m["events.json"], unlocks:m["unlocks.json"], wallets:m["wallets.json"], wallet_new:m["wallet_new.json"], exholdings:m["exholdings.json"], hunter:m["hunter.json"]};
 }
 function gate(view, msg){
   const G = $("#gbox"); $("#gate").hidden = false;
@@ -1783,34 +1791,71 @@ $("#czQ").oninput=e=>{ CZ.q=e.target.value.trim(); czRender(); };
 async function czStart(){ czRender(); if(!DB.data){ await dbLoad(); czRender(); } }
 
 
-/* ───── 러너 조건 탭: Nox '2027 리스트' 5가지 특징 충족 여부 ───── */
-const RNS = {min:5, q:""};
-function renderRunner(){
-  const J=window.RN;
-  if(!J){ $("#rnList").innerHTML=`<div class="empty" style="border:0">아직 계산 안 됨 — PC 발행기가 하루 1번 계산</div>`; $("#rnRules").innerHTML=""; return; }
-  const R=J.rules||{};
-  $("#rnRules").innerHTML=`<b>조건</b> (출처: Nox 12-04 '2027 리스트' 글 — 2026 대형 러너의 공통 특징)<br>`+
-    ["c1","c2","c3","c4","c5"].map((k,i)=>`<b>${"①②③④⑤"[i]}</b> ${esc(R[k]||"")}`).join("<br>")+
-    `<div class="mean" style="margin-top:6px">✓ 초록 = 충족 · 회색 = 미충족 · ? = 모름(데이터 없음) · 계산 ${czT(Date.parse(J.generated_at)/1000)}</div>`;
-  let L=(J.items||[]).filter(r=>r.n>=RNS.min);
-  if(RNS.q) L=(J.items||[]).filter(r=>r.base.includes(RNS.q.toUpperCase()));
-  const ok=(v,txt)=>v===true?`<span style="color:#5fd08a">✓ ${txt}</span>`:v===false?`<span class="mean">${txt}</span>`:`<span class="mean">? ${txt}</span>`;
-  const mo=d=>d<60?`${d}일`:`${(d/30.4).toFixed(0)}개월`;
-  $("#rnN").textContent=`${L.length}종목 / 전체 ${(J.items||[]).length}`;
-  $("#rnList").innerHTML = L.length? `<table class="flows"><tr><th>종목</th><th>충족</th><th>① 고점 대비</th><th>② 선물 상장</th><th>③ 유통 비율</th><th>④ 상위 10 지갑</th><th>⑤ 바이낸스 현물</th><th>시총</th></tr>`+
-    L.slice(0,300).map(r=>`<tr><td><a href="#" data-b="${esc(r.base)}" class="rnGo" style="font-family:var(--mono);font-weight:700">${esc(r.base)}</a></td>
-      <td><b>${r.n}</b>/5${r.unknown?` <span class="mean">(?${r.unknown})</span>`:""}</td>
-      <td>${ok(r.c1, r.dd!=null?r.dd.toFixed(0)+"%":"—")}</td><td>${ok(r.c2, mo(r.age_d))}</td>
-      <td>${ok(r.c3, r.circ_pct!=null?r.circ_pct.toFixed(0)+"%":"—")}</td><td>${ok(r.c4, r.top10!=null?r.top10.toFixed(0)+"%":"—")}</td>
-      <td>${ok(r.c5, r.spot==null?"—":r.spot?"있음":"없음")}</td><td class="mean">${r.mcap?fU(r.mcap):"—"}</td></tr>`).join("")+`</table>`
-    : `<div class="empty" style="border:0">이 조건에 맞는 종목 없음</div>`;
-  $("#rnNote").textContent=(J.note||"")+" 종목 이름을 누르면 종목 탭에서 차트·호가·보유량을 펼친다.";
+/* ───── 헌터 탭: BSC-A · 알파 러너 (회원판은 발행기에서 수치·조건값을 뺌) ───── */
+const HU = {f:"P", q:"", open:null, ch:null};
+const HU_K = [["k1","알파·선물"],["k2","신생 상장"],["k3","현물 없음"],["k4","거래 활발"],["k5","크게 눌림"]];
+const huObs = s => Math.floor((s.t_bar||0)/1000)+3600;
+async function huChart(el, sym, marks){
+  el.innerHTML=`<div class="cv" style="height:260px"></div><div class="lg">1시간봉 7일 · 🌅 = BSC-A 관찰 시각 · <a href="#" class="huGo" data-b="${esc(czBase(sym))}">종목 탭에서 자세히 →</a></div>`;
+  let k=null; try{ k=await bj(`/fapi/v1/klines?symbol=${sym}&interval=1h&limit=168`); }catch(e){}
+  const box=el.querySelector(".cv"); if(!k||!k.length){ box.innerHTML=`<div class="mean" style="padding:14px">봉을 못 불러옴</div>`; return; }
+  if(HU.ch){ try{HU.ch.remove();}catch(e){} }
+  const ch=LightweightCharts.createChart(box,{autoSize:true,layout:{background:{type:"solid",color:"#111"},textColor:"#8a877f",fontSize:11},grid:{vertLines:{color:"#1b1b1b"},horzLines:{color:"#1b1b1b"}},timeScale:{timeVisible:true,borderColor:"#262626"},rightPriceScale:{borderColor:"#262626"}});
+  HU.ch=ch; const B=k.map(x=>[Math.floor(x[0]/1000),+x[1],+x[2],+x[3],+x[4],+x[7]]), pr=precOf(B.at(-1)[4]);
+  const cs=ch.addCandlestickSeries({upColor:"#2fbf71",downColor:"#e5534b",borderVisible:false,wickUpColor:"#2fbf71",wickDownColor:"#e5534b",priceFormat:{type:"price",precision:pr,minMove:Math.pow(10,-pr)}});
+  cs.setData(B.map(b=>({time:b[0]+KST,open:b[1],high:b[2],low:b[3],close:b[4]}))); cs.priceScale().applyOptions({scaleMargins:{top:0.1,bottom:0.22}});
+  const vs=ch.addHistogramSeries({priceFormat:{type:"volume"},priceScaleId:"v"}); vs.priceScale().applyOptions({scaleMargins:{top:0.82,bottom:0}});
+  vs.setData(B.map(b=>({time:b[0]+KST,value:b[5],color:b[4]>=b[1]?"#2fbf7140":"#e5534b40"})));
+  const t0=B[0][0]; cs.setMarkers((marks||[]).filter(t=>t-3600>=t0).map(t=>({time:t-3600+KST,position:"aboveBar",shape:"arrowDown",color:"#f0c46a",text:"🌅"})).sort((a,b)=>a.time-b.time));
+  ch.timeScale().fitContent();
 }
-$("#rnF").onclick=e=>{ const v=e.target.dataset?.v; if(v==null) return; RNS.min=+v; document.querySelectorAll("#rnF button").forEach(x=>x.classList.toggle("on",x.dataset.v===v)); renderRunner(); };
-$("#rnQ").oninput=e=>{ RNS.q=e.target.value.trim(); renderRunner(); };
-$("#rnList").onclick=e=>{ const a=e.target.closest(".rnGo"); if(!a) return; e.preventDefault(); const b=a.dataset.b;
-  CZ.force=b; CZ.q=b; CZ.open=b; CZ.f="all"; $("#czQ").value=b; document.querySelectorAll("#czF button").forEach(x=>x.classList.toggle("on",x.dataset.v==="all")); showTab("coins"); };
-
+function renderRunner(){
+  const J=window.HUN;
+  if(!J){ $("#huList").innerHTML=`<div class="empty">아직 기록 없음 — PC 발행기가 BSC-A 기록을 읽은 뒤부터</div>`; $("#huSig").innerHTML=""; $("#huAdm").innerHTML=""; return; }
+  const sigBy={}; (J.signals||[]).forEach(s=>(sigBy[s.symbol]=sigBy[s.symbol]||[]).push(huObs(s)));
+  // 관리자: 조건·장부
+  if(IS_ADMIN){
+    const R=J.rules||{}, v=J.vsum||{}, real=((window.__LIVE__||{}).trades||[]).filter(t=>t.lane==="BSC-A");
+    const rr=real.map(t=>t.ret).filter(x=>x!=null), med=a=>{const b=[...a].sort((x,y)=>x-y);return b.length?b[Math.floor(b.length/2)]:null;};
+    const sumLine=(n,mean,median,win,sl)=>n?`${n}건 · 평균 ${fP(mean,1)} · 중앙 ${fP(median,1)} · 승률 ${win}%${sl!=null?` · 손절 ${sl}%`:""}${n<30?` · <b style="color:#e0b45a">판정 전(30건 전)</b>`:""}`:"아직 없음";
+    $("#huAdm").innerHTML=`<div class="card" style="padding:12px 16px;margin-bottom:12px;font-size:13px;line-height:1.75;border-color:#2f6b45">
+      <b style="color:#5fd08a">관리자</b> · 대상: ${HU_K.map(([k,n],i)=>`${"①②③④⑤"[i]} ${esc(R[k]||n)}`).join(" · ")}<br>신호: ${esc(R.sig||"")} · 진입 3배 격리 2.5% · 손절 −30% · +50% 뒤 최고가 −20% 추적 · 최대 30일<br>
+      <b>실주문</b> ${sumLine(rr.length, rr.length?rr.reduce((a,b)=>a+b,0)/rr.length:0, med(rr), rr.length?Math.round(rr.filter(x=>x>0).length/rr.length*100):0, null)}<br>
+      <b>가상 장부</b> ${sumLine(v.n, v.mean, v.median, v.win, v.sl)}${J.equity!=null?` · 가상 계좌 ${usd(J.equity)}`:""}
+      ${(J.closed||[]).length?`<details style="margin-top:6px"><summary class="mean" style="cursor:pointer">가상 청산 ${J.closed.length}건 보기</summary><table class="flows" style="margin-top:6px"><tr><th>종목</th><th>진입</th><th>청산</th><th>사유</th><th>수익(비용 반영)</th><th>최고</th><th>최저</th><th>보유</th><th>계좌 대비</th></tr>${J.closed.slice(0,60).map(x=>`<tr><td><b>${esc(czBase(x.symbol))}</b></td><td>${czT(Math.floor(x.t_in/1000))}</td><td>${czT(Math.floor(x.t_out/1000))}</td><td class="mean">${esc(x.why||"")}</td><td class="${cP(x.ret)}">${fP((x.ret||0)*100,1)}</td><td>${x.mfe!=null?fP(x.mfe*100,0):"—"}</td><td>${x.mae!=null?fP(x.mae*100,0):"—"}</td><td class="mean">${x.hold_h!=null?Math.round(x.hold_h)+"h":"—"}</td><td class="${cP(x.acc)}">${x.acc!=null?fP(x.acc*100,2):"—"}</td></tr>`).join("")}</table></details>`:""}
+      ${real.length?`<details style="margin-top:6px"><summary class="mean" style="cursor:pointer">실주문 ${real.length}건 보기</summary><table class="flows" style="margin-top:6px"><tr><th>종목</th><th>진입</th><th>청산</th><th>사유</th><th>수익</th><th>최고</th><th>최저</th><th>보유</th></tr>${real.map(t=>`<tr><td><b>${esc(czBase(t.symbol))}</b></td><td>${esc((t.t_in||"").slice(5,16).replace("T"," "))}</td><td>${esc((t.t_out||"").slice(5,16).replace("T"," "))}</td><td class="mean">${esc(t.reason||"")}</td><td class="${cP(t.ret)}">${fP(t.ret,1)}</td><td>${t.mfe!=null?fP(t.mfe,0):"—"}</td><td>${t.mae!=null?fP(t.mae,0):"—"}</td><td class="mean">${t.hold_h!=null?Math.round(t.hold_h)+"h":"—"}</td></tr>`).join("")}</table></details>`:""}
+    </div>`;
+  } else $("#huAdm").innerHTML="";
+  // 최근 관찰 카드
+  const S=(J.signals||[]).slice(0,12);
+  $("#huSigSub").textContent=`최근 60일 ${(J.signals||[]).length}건`;
+  $("#huSig").innerHTML=S.length? `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px">`+S.map((x,i)=>`<div class="card" style="padding:11px 13px">
+      <div style="display:flex;justify-content:space-between;align-items:center"><b>🌅 BSC-A ${IS_ADMIN?"신호":"관찰"} — ${esc(czBase(x.symbol))}</b><button class="huSigC" data-s="${esc(x.symbol)}" style="background:none;border:1px solid var(--line);color:var(--dim);border-radius:6px;padding:1px 8px;cursor:pointer;font-size:12px">차트</button></div>
+      <div class="mean" style="font-size:12.5px;margin-top:4px">관찰 ${czT(huObs(x))} · 상장 ${x.age!=null?Math.round(x.age)+"일":"—"}</div>
+      ${IS_ADMIN?`<div style="font-family:var(--mono);font-size:12px;margin-top:4px">기준가 ${fmtPx(x.px)} · 1h ${fP((x.ret1||0)*100,1)} · 거래대금 ×${(x.vx||0).toFixed(1)} (${usd(x.qv)})<br>고점 대비 ${fP((x.dd||0)*100,0)} · 7일 평균 ${usd(x.q7)} · <span class="mean">${esc(x.tag||"")}</span></div>`:""}
+    </div>`).join("")+`</div><div id="huSigChart" style="margin-top:10px"></div>` : `<div class="empty">최근 관찰 없음</div>`;
+  // 후보 목록
+  let L=(J.items||[]);
+  if(HU.q) L=L.filter(r=>r.base.includes(HU.q.toUpperCase()));
+  else if(HU.f==="P") L=L.filter(r=>r.P); else L=L.filter(r=>r.n>=+HU.f);
+  $("#huN").textContent=`${L.length}종목 · 감시 대상 ${(J.items||[]).filter(r=>r.P).length} · 판정 ${(J.items||[]).length}`;
+  const dot=(v,n)=>`<span class="chip ${v===true?"adm":"mk"}" style="${v===true?"":"opacity:.55"}">${v===true?"✓ ":v===false?"":"? "}${n}</span>`;
+  $("#huList").innerHTML=L.length? L.slice(0,200).map(r=>`<div class="row${HU.open===r.sym?" open":""}" data-s="${esc(r.sym)}"><div class="hd" style="grid-template-columns:110px 70px 1fr ${IS_ADMIN?"260px":"70px"}">
+      <div class="sym">${esc(r.base)}${r.P?`<small style="color:#5fd08a">감시 대상</small>`:""}</div><div><b>${r.n}</b>/5</div>
+      <div class="chips">${HU_K.map(([k,n])=>dot(r[k],n)).join("")}</div>
+      <div class="last">${IS_ADMIN?`상장 ${r.age!=null?Math.round(r.age)+"일":"—"} · 고점 ${r.dd!=null?fP(r.dd*100,0):"—"} · 7일 ${r.q7!=null?usd(r.q7):"—"}${r.top10!=null||r.circ_pct!=null?`<br><span class="mean">유통 ${r.circ_pct!=null?r.circ_pct.toFixed(0)+"%":"—"} · 상위10 ${r.top10!=null?r.top10.toFixed(0)+"%":"—"}</span>`:""}`:(r.n>=4?"차트 ▾":"")}</div></div>
+      <div class="bd" style="${HU.open===r.sym?"display:block":""}" id="hub_${esc(r.sym)}"></div></div>`).join("") : `<div class="empty">해당 종목 없음</div>`;
+  if(HU.open){ const r=(J.items||[]).find(x=>x.sym===HU.open); const el=document.getElementById("hub_"+HU.open); if(r&&el&&r.n>=4) huChart(el, r.sym, sigBy[r.sym]); }
+}
+$("#huF").onclick=e=>{ const v=e.target.dataset?.v; if(v==null) return; HU.f=v; document.querySelectorAll("#huF button").forEach(x=>x.classList.toggle("on",x.dataset.v===v)); renderRunner(); };
+$("#huQ").oninput=e=>{ HU.q=e.target.value.trim(); renderRunner(); };
+$("#runner").addEventListener("click",e=>{
+  const go=e.target.closest(".huGo"); if(go){ e.preventDefault(); const b=go.dataset.b; CZ.force=b; CZ.q=b; CZ.open=b; CZ.f="all"; $("#czQ").value=b; showTab("coins"); return; }
+  const sc=e.target.closest(".huSigC"); if(sc){ const sym=sc.dataset.s; const J=window.HUN; huChart($("#huSigChart"), sym, (J.signals||[]).filter(x=>x.symbol===sym).map(huObs)); return; }
+  const row=e.target.closest("#huList .row"); if(!row||e.target.closest(".bd")) return;
+  const r=(window.HUN.items||[]).find(x=>x.sym===row.dataset.s); if(!r||r.n<4) return;
+  HU.open=HU.open===r.sym?null:r.sym; renderRunner();
+});
 /* 관리자 전용 탭: 지금 · 신호 기록 · 성적판 (+ 회원 관리) */
 let IS_ADMIN = false;
 const ADMIN_TABS = new Set(["now","log","score","members"]);
@@ -1842,7 +1887,7 @@ async function boot(){
   const D = await load();
   if (window.__DATA__ && window.__DATA__.demo) $("#demo").style.display="block";
   $("#stamp").innerHTML = D.latest ? `마지막 갱신 ${kst(D.latest.generated_at)} KST<br>다음 갱신 매시 5분` : "데이터를 불러오지 못했습니다";
-  BR = D.breadth; CH.snap = D.charts; OC.data = D.onchain; OC.bsc = D.bsc; window.__LIVE__ = D.live||{}; RK.data = D.ranks; renderRank(); EV.data = D.events; window.UN = D.unlocks; window.WL = D.wallets; window.WN_DATA = D.wallet_new; window.EXH = D.exholdings; window.RN = D.nox2027;
+  BR = D.breadth; CH.snap = D.charts; OC.data = D.onchain; OC.bsc = D.bsc; window.__LIVE__ = D.live||{}; RK.data = D.ranks; renderRank(); EV.data = D.events; window.UN = D.unlocks; window.WL = D.wallets; window.WN_DATA = D.wallet_new; window.EXH = D.exholdings; window.HUN = D.hunter;
   { const cs=(D.events&&D.events.cards)||[], d=cs.filter(c=>Date.now()/1000-c.card_t<86400);
     const by={}; d.forEach(c=>by[c.kind]=(by[c.kind]||0)+1);
     $("#evNow").innerHTML = d.length? `<div class="card" style="padding:10px 16px;cursor:pointer" onclick="showTab('events')">이벤트 최근 24시간 <b>${d.length}건</b> <span class="mean">— ${Object.entries(by).map(([k,n])=>esc(k)+" "+n).join(" · ")}</span> <span style="color:var(--blue);float:right">보기 →</span></div>` : ""; }
